@@ -127,6 +127,12 @@ input[type=range]{width:min(420px,100%);accent-color:var(--rose)}
 .pet i{display:block;font-style:normal;font-size:48px;margin-bottom:6px}
 .pet.locked i{filter:grayscale(1) brightness(1.6);opacity:.35}
 .pet.locked{color:var(--plum-soft)}
+.helpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+@media (max-width:700px){.helpgrid{grid-template-columns:minmax(0,1fr)}}
+.hcard{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px}
+.hcard h2{font-size:18px}
+.hcard ul{margin:8px 0 0;padding-left:20px;line-height:1.55;font-size:15px}
+.hcard li+li{margin-top:4px}
 
 /* keyboard dock */
 .kbdock{background:var(--stage);flex:none}
@@ -342,6 +348,13 @@ body{height:100dvh}
     </div>
   </section>
 
+  <!-- HELP -->
+  <section class="view" data-view="help" hidden>
+    <h1 data-t="help"></h1>
+    <p class="tip" data-t="helpIntro"></p>
+    <div class="helpgrid" id="helpList"></div>
+  </section>
+
   <!-- PETS -->
   <section class="view" data-view="pets" hidden>
     <h1 data-t="pets"></h1>
@@ -393,7 +406,19 @@ micBusy:'Micro đang bị ứng dụng khác dùng (gọi điện, ghi âm, Zoom
 micNone:'Không tìm thấy micro trên máy này.',micOn:'Đang nghe đàn thật. Đặt iPad gần loa đàn điện.',
 freeTip:'Bấm một phím bất kỳ',notesN:'{n} nốt',catKids:'Bài thiếu nhi',catClassic:'Nhạc cổ điển bất hủ',twoHands:'2 tay',lv:['Dễ','Vừa','Khó'],
 hBoth:'Hai tay',hR:'Tay phải',hL:'Tay trái',handsTip:'Bé tập một tay thì app tự đàn tay còn lại (nốt tay trái màu tím).',
-editHelp2:' Muốn có tay trái: viết && rồi viết tiếp các nốt tay trái. Dùng + để bấm cùng lúc, ví dụ C3+G3:2.',days:['CN','T2','T3','T4','T5','T6','T7']},
+editHelp2:' Muốn có tay trái: viết && rồi viết tiếp các nốt tay trái. Dùng + để bấm cùng lúc, ví dụ C3+G3:2.',days:['CN','T2','T3','T4','T5','T6','T7'],
+help:'Hướng dẫn',helpD:'Cách dùng app cho bé và bố mẹ.',
+helpIntro:'Mỗi ngày tập 10–15 phút là đủ. Bố mẹ ngồi cạnh bé trong những buổi đầu nhé.',
+helpSecs:[
+ ['🚀 Bắt đầu',['Mở bằng Safari: yuginhc.github.io/piano','Bấm Chia sẻ › Thêm vào Màn hình chính để mở như một ứng dụng.','Tăng âm lượng. App vẫn phát tiếng khi iPad/iPhone đang gạt im lặng.']],
+ ['🔝 Thanh trên cùng',['‹ : về trang chủ.','🎤 Đàn thật: app nghe đàn piano điện qua micro (xem mục bên dưới).','ドレミ Tên nốt: hiện hoặc ẩn tên nốt trên phím. Khi bé đã thuộc phím, hãy tắt đi.','★: số sao bé đã có. VI / 日本語: đổi ngôn ngữ.']],
+ ['🎼 Đọc nốt nhạc',['Chọn một màn, mỗi màn 10 nốt.','Nhìn nốt trên khuông rồi bấm đúng phím. Đúng ngay lần đầu mới được tính điểm.','Bấm sai thì phím đúng sáng vàng để bé biết.','Nên học theo thứ tự: khóa Sol Đô–Sol → Đô–Đô → cả khuông, rồi đến khóa Fa.']],
+ ['👂 Đôi tai thần kỳ',['Cao hay thấp: nghe 2 nốt, đoán nốt thứ hai cao hơn hay thấp hơn.','Tìm nốt: nghe 1 nốt rồi tìm trên bàn phím.','🔊 Nghe lại: nghe lại câu hỏi.']],
+ ['🎀 Đàn theo bài hát',['Chọn bài theo độ khó: Dễ, Vừa, Khó.','Nghe mẫu: nghe cả bài trước khi tập.','Bé đàn: nốt rơi xuống, app chờ bé bấm đúng phím sáng vàng rồi mới chạy tiếp.','Tay phải / Tay trái / Hai tay: tập riêng từng tay trước. Tay bé không tập sẽ được app tự đàn. Nốt hồng là tay phải, nốt tím là tay trái.','Kéo Tốc độ chậm lại khi mới tập, thuộc rồi mới tăng dần.','Bàn phím có đủ 88 phím và tự cuộn theo nốt. Vuốt ngang để xem phím khác.']],
+ ['✏️ Thêm bài của bé',['Trong Đàn theo bài hát, bấm + Thêm bài mới.','Viết nốt cách nhau bằng dấu cách: do re mi hoặc C D E. Thêm :2 để giữ 2 phách, :0.5 cho nửa phách, dấu - là lặng.','Muốn có tay trái: viết && rồi viết tiếp các nốt tay trái.']],
+ ['🎹 Đàn tự do · ⏱️ Máy đếm nhịp · 🐰 Thú cưng',['Đàn tự do: bấm phím nào cũng thấy tên nốt và vị trí trên khuông.','Máy đếm nhịp: chọn tốc độ và nhịp 2/4, 3/4, 4/4, bấm Bắt đầu.','Mỗi 5 ngôi sao đổi được một bạn thú cưng mới. Có tất cả 12 bạn.']],
+ ['🎤 Đàn trên đàn thật (micro)',['Chỉ dùng được khi mở app qua link https ở trên.','Bấm 🎤 Đàn thật rồi chọn Cho phép. Đặt iPad/iPhone gần loa đàn điện, phòng yên tĩnh.','Micro nghe từng nốt một. Với hợp âm, chỉ cần đánh đúng một nốt là app đi tiếp.','Nếu báo micro bị chặn: trong Safari bấm aA › Cài đặt trang web › Micro › Cho phép, rồi tải lại trang.']],
+ ['💡 Lời khuyên cho bố mẹ',['Tập từng tay thật chậm, đúng rồi mới tăng tốc độ, cuối cùng mới ghép hai tay.','Tập đều mỗi ngày tốt hơn tập dồn một lần dài. Vương miện 👑 trên lịch 7 ngày giúp bé thấy mình chăm chỉ.','Khen bé khi bé cố gắng, không chỉ khi bé được 3 sao.']]]},
 ja:{appName:'おひめさまピアノ',greet:'こんにちは、おひめさま!きょうは なにを れんしゅうする?',
 startTip:'おうちのかたへ:iPadのサイレントモードをオフにして、音量を上げてください。共有 › ホーム画面に追加 で アプリのように ひらけます。',
 notes:'音符よみ',notesD:'五線の音符を見て、けんばんを おしてね。',ear:'まほうの耳',earD:'よくきいて、高いか低いか あててね。',
@@ -418,7 +443,19 @@ micBusy:'ほかのアプリ(電話・録音・Zoomなど)が マイクを つか
 micNone:'この端末に マイクが みつかりません。',micOn:'ほんもののピアノを きいているよ。電子ピアノの スピーカーの ちかくに おいてね。',
 freeTip:'すきな けんばんを おしてね',notesN:'{n}音',catKids:'こどもの うた',catClassic:'クラシックの 名曲',twoHands:'りょうて',lv:['やさしい','ふつう','むずかしい'],
 hBoth:'りょうて',hR:'みぎて',hL:'ひだりて',handsTip:'かたてで れんしゅうすると、もうかたほうは アプリが ひくよ(ひだりては むらさき)。',
-editHelp2:' ひだりても いれるときは && のあとに ひだりての音符を 書きます。+ で 同時に おす音(れい: C3+G3:2)。',days:['日','月','火','水','木','金','土']}
+editHelp2:' ひだりても いれるときは && のあとに ひだりての音符を 書きます。+ で 同時に おす音(れい: C3+G3:2)。',days:['日','月','火','水','木','金','土'],
+help:'つかいかた',helpD:'こどもと おうちのかたへの せつめい。',
+helpIntro:'まいにち 10〜15分で じゅうぶん。さいしょは おうちのかたが となりで いっしょに。',
+helpSecs:[
+ ['🚀 はじめに',['Safariで ひらく: yuginhc.github.io/piano','共有 › ホーム画面に追加 で アプリのように つかえます。','音量を 上げてください。サイレントモードでも 音が でます。']],
+ ['🔝 上のバー',['‹ : ホームへ もどる。','🎤 ほんものピアノ: マイクで 電子ピアノの 音を ききます(下を みてね)。','ドレミ 音名: けんばんの 音名を 出す/けす。おぼえたら けしてみよう。','★: あつめた星の数。VI / 日本語: ことばを かえる。']],
+ ['🎼 音符よみ',['レベルを えらぶ。1かい 10もん。','五線の音符を見て けんばんを おす。1回目で せいかいすると ポイント。','まちがえると ただしい けんばんが 黄色に ひかります。','おすすめの じゅんばん: ト音記号 ド〜ソ → ド〜ド → 五線ぜんぶ → ヘ音記号。']],
+ ['👂 まほうの耳',['高い?低い?: 2つの音を きいて、2つめが 高いか 低いか こたえる。','音さがし: 音を きいて けんばんで さがす。','🔊 もういちど: もんだいを もう一度 きく。']],
+ ['🎀 曲に あわせて ひこう',['やさしい・ふつう・むずかしい から 曲を えらぶ。','おてほん: さきに 曲を ぜんぶ きく。','ひいてみる: 音符が おちてきて、黄色の けんばんを おすまで まってくれます。','みぎて/ひだりて/りょうて: かたてずつ れんしゅう。もうかたほうは アプリが ひきます。ピンクは みぎて、むらさきは ひだりて。','はじめは テンポを おそくして、なれたら はやく。','けんばんは 88けん。音符に あわせて うごきます。よこに スワイプで ほかの けんばん。']],
+ ['✏️ 曲を ついか',['曲の画面で + 曲を ついか。','音符は スペースで くぎる: ド レ ミ または C D E。:2 で2拍、:0.5 で半拍、- は休符。','ひだりても いれるときは && のあとに 書きます。']],
+ ['🎹 じゆう · ⏱️ メトロノーム · 🐰 ペット',['じゆうに ひこう: おした けんばんの 音名と 五線の場所が でます。','メトロノーム: テンポと 2/4・3/4・4/4 を えらんで スタート。','星5こで ペットが 1ぴき。ぜんぶで 12ひき。']],
+ ['🎤 ほんものピアノ(マイク)',['上の https のリンクで ひらいたときだけ つかえます。','🎤 を おして 許可。電子ピアノの スピーカーの ちかくに おき、しずかな へやで。','マイクは 1音ずつ ききます。和音は 1音 あっていれば すすみます。','ブロックされたら: Safariの aA › Webサイトの設定 › マイク › 許可 にして 再読み込み。']],
+ ['💡 おうちのかたへ',['かたてずつ ゆっくり、ひけたら テンポを 上げて、さいごに りょうて。','ながく 1回より、まいにち すこしずつ。7日カレンダーの 👑 が はげみに なります。','星3つの ときだけでなく、がんばった ことを ほめてあげてください。']]]}
 };
 const NAMES={vi:['Đô','Rê','Mi','Fa','Sol','La','Si'],ja:['ド','レ','ミ','ファ','ソ','ラ','シ']};
 const PETS=[['🐱','Mèo Mimi','ねこのミミ'],['🐶','Cún Bông','いぬのポチ'],['🐰','Thỏ Hồng','うさぎのモモ'],['🐹','Hamster Mochi','ハムスターのもち'],
@@ -534,7 +571,7 @@ function show(v){
   $('#backBtn').hidden=v==='home';
   $('#kbdock').hidden=!KB_VIEWS.includes(v);$('#micBtn').hidden=!KB_VIEWS.includes(v);
   $('#lane').hidden=true;
-  ({home:renderHome,notes:notesPick,ear:earStart,songs:songsPick,free:freeStart,metro:mtRender,pets:renderPets}[v])();
+  ({home:renderHome,notes:notesPick,ear:earStart,songs:songsPick,free:freeStart,metro:mtRender,pets:renderPets,help:renderHelp}[v])();
   if(KB_VIEWS.includes(v))requestAnimationFrame(()=>scrollToNote(64));
   $('#stage').scrollTop=0;
 }
@@ -558,9 +595,15 @@ function week(el){
     const x=document.createElement('div');x.className='day'+(done?' done':'');
     x.innerHTML='<i>'+(done?'👑':'')+'</i>'+T[S.lang].days[d.getDay()]+' '+d.getDate();el.appendChild(x)}
 }
+function renderHelp(){
+  const box=$('#helpList');box.innerHTML='';
+  (T[S.lang].helpSecs||T.vi.helpSecs).forEach(([title,items])=>{
+    const c=document.createElement('section');c.className='hcard';const h=document.createElement('h2');h.textContent=title;c.appendChild(h);
+    const ul=document.createElement('ul');items.forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li)});c.appendChild(ul);box.appendChild(c)});
+}
 function renderHome(){
   $('#greet').textContent=t('greet');
-  const items=[['notes','🎼'],['ear','👂'],['songs','🎀'],['free','🎹'],['metro','⏱️'],['pets','🐰']];
+  const items=[['notes','🎼'],['ear','👂'],['songs','🎀'],['free','🎹'],['metro','⏱️'],['pets','🐰'],['help','📖']];
   const c=$('#homeCards');c.innerHTML='';
   items.forEach(([v,e])=>{const b=document.createElement('button');b.className='card';
     b.innerHTML=`<div class="pic">${e}</div><div><b></b><span></span></div>`;
@@ -1059,7 +1102,7 @@ $$('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();applyTe
   if(view==='songs'&&!$('#songsPlay').hidden)$('#songTitle').textContent=songName(P.song);
   else if(view==='notes'&&NG.active){$('#ngQ').textContent=t('qOf',{n:NG.q+1})}
   else if(view==='ear'){earStart()}
-  else if(['home','notes','songs','metro','pets','free'].includes(view))show(view)});
+  else if(['home','notes','songs','metro','pets','free','help'].includes(view))show(view)});
 $$('[data-ear]').forEach(b=>b.onclick=()=>earStart(b.dataset.ear));
 $('#earReplay').onclick=()=>earPlay();
 $('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal()});
