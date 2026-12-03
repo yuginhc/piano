@@ -152,6 +152,10 @@ input[type=range]{width:min(420px,100%);accent-color:var(--rose)}
 .prow .st .dim{color:var(--line)}
 .prow small{color:var(--plum-soft)}
 .prow.done{background:var(--mint-soft)}
+.libbar{justify-content:space-between}
+#libSearch{font:inherit;font-size:16px;flex:1 1 200px;max-width:340px;min-height:44px;border:2px solid var(--line);border-radius:999px;padding:6px 16px;background:var(--card);color:var(--plum);-webkit-user-select:text;user-select:text}
+.libbox{background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.tag.lib{background:#E3EEF9;color:#2F5C8A}
 .song .best{color:var(--gold);font-size:13px;letter-spacing:1px}
 .tag.hw{background:var(--gold-soft);color:#9A6510}
 .rhypad{font-size:30px;min-height:90px;min-width:180px;border-radius:24px}
@@ -328,9 +332,17 @@ body{height:100dvh}
   <section class="view" data-view="songs" hidden>
     <div id="songsPick" class="view">
       <h1 data-t="songPick"></h1>
-      <div id="builtinWrap" class="view"></div>
-      <h2 data-t="mySongs"></h2>
-      <div class="songlist" id="customList"></div>
+      <div class="row libbar">
+        <div class="seg" id="libTabs" role="tablist"><button data-c="kids"></button><button data-c="classic"></button><button data-c="other"></button></div>
+        <input id="libSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="row"><div class="seg" id="libLv" role="group"><button data-l="0"></button><button data-l="1"></button><button data-l="2"></button><button data-l="3"></button></div></div>
+      <div class="songlist" id="libList"></div>
+      <div class="libbox">
+        <p class="muted" id="libInfo" style="margin:0"></p>
+        <div class="row"><button class="btn alt" id="libImport"></button><button class="btn alt" id="libRemove" hidden></button></div>
+        <input type="file" id="libFile" accept=".json,application/json" hidden>
+      </div>
     </div>
     <div id="songEdit" class="editor" hidden>
       <h2 data-t="editTitle"></h2>
@@ -476,7 +488,7 @@ lv_acc:'Khóa Sol · có dấu thăng, giáng',lv_bacc:'Khóa Fa · có dấu th
 speedQ:'⏱ {s} giây · ✓ {n}',speedResult:'{n} nốt đúng trong 60 giây',
 earChord:'Vui hay buồn?',earInt:'Quãng',earRhy:'Tiết tấu',earChordq:'Hợp âm này vui (trưởng) hay buồn (thứ)?',maj:'😊 Trưởng (vui)',min:'😢 Thứ (buồn)',
 earIntq:'Hai nốt cách nhau quãng mấy?',intN:'Quãng {n}',earRhyq:'Nghe tiết tấu rồi gõ lại vào trống 🥁 (hoặc phím đàn).',rhyGo:'Đến lượt bé gõ!',rhyTry:'Chưa khớp, nghe lại nhé',tap:'🥁 Gõ',
-moreOpts:'Tùy chọn',midi:'Đàn USB',midiOn:'Đã kết nối: {name}',midiNone:'Chưa thấy đàn. Cắm cáp USB từ đàn điện vào máy rồi bấm lại.',midiFail:'Trình duyệt này không mở được MIDI.',
+moreOpts:'Tùy chọn',tabKids:'Thiếu nhi',tabClassic:'Cổ điển',tabOther:'Khác',search:'🔍 Tìm bài…',all:'Tất cả',noSongs:'Không có bài nào.',libImport:'📥 Nhập thư viện',libRemove:'Xóa thư viện',libConfirm:'Bấm lần nữa để xóa',libInfo:'📚 Thư viện riêng: {n} bài (lưu trên máy này)',libHint:'📚 Thư viện riêng là file thu-vien.json, không có trên mạng. Gửi file sang máy này (AirDrop, Tệp, email…) rồi bấm Nhập thư viện.',libDone:'Đã nhập {n} bài vào thư viện.',libBad:'File này không phải thư viện bài hát.',libFull:'Máy không đủ chỗ lưu thư viện.',midi:'Đàn USB',midiOn:'Đã kết nối: {name}',midiNone:'Chưa thấy đàn. Cắm cáp USB từ đàn điện vào máy rồi bấm lại.',midiFail:'Trình duyệt này không mở được MIDI.',
 help:'Hướng dẫn',helpD:'Cách dùng app cho bé và bố mẹ.',
 helpIntro:'Mỗi ngày tập 10–15 phút là đủ. Bố mẹ ngồi cạnh bé trong những buổi đầu nhé.',
 helpSecs:[
@@ -526,7 +538,7 @@ lv_acc:'ト音記号・♯と♭',lv_bacc:'ヘ音記号・♯と♭',lv_ledT:'�
 speedQ:'⏱ {s}びょう · ✓ {n}',speedResult:'60びょうで {n}こ せいかい',
 earChord:'あかるい?くらい?',earInt:'音程',earRhy:'リズム',earChordq:'この和音は あかるい(長調)? くらい(短調)?',maj:'😊 長調(あかるい)',min:'😢 短調(くらい)',
 earIntq:'2つの音は 何度 はなれている?',intN:'{n}度',earRhyq:'リズムを きいて、🥁 で まねして たたいてね(けんばんでも OK)。',rhyGo:'さあ、たたいてね!',rhyTry:'おしい!もういちど きいてね',tap:'🥁 たたく',
-moreOpts:'せってい',midi:'USBピアノ',midiOn:'つながりました: {name}',midiNone:'ピアノが みつかりません。USBケーブルで つないで もういちど おしてね。',midiFail:'このブラウザでは MIDI が つかえません。',
+moreOpts:'せってい',tabKids:'こどもの うた',tabClassic:'クラシック',tabOther:'そのほか',search:'🔍 曲を さがす…',all:'ぜんぶ',noSongs:'曲が ありません。',libImport:'📥 ライブラリを 読みこむ',libRemove:'ライブラリを けす',libConfirm:'もう一度 おすと けします',libInfo:'📚 わたしの ライブラリ: {n}曲(この端末に 保存)',libHint:'📚 ライブラリは thu-vien.json という ファイルで、ネットには ありません。この端末に おくって(AirDrop・ファイル・メールなど)「読みこむ」を おしてね。',libDone:'{n}曲を ライブラリに 読みこみました。',libBad:'この ファイルは 曲の ライブラリでは ありません。',libFull:'保存する 場所が たりません。',midi:'USBピアノ',midiOn:'つながりました: {name}',midiNone:'ピアノが みつかりません。USBケーブルで つないで もういちど おしてね。',midiFail:'このブラウザでは MIDI が つかえません。',
 help:'つかいかた',helpD:'こどもと おうちのかたへの せつめい。',
 helpIntro:'まいにち 10〜15分で じゅうぶん。さいしょは おうちのかたが となりで いっしょに。',
 helpSecs:[
@@ -956,13 +968,13 @@ const BUILTIN=[
  {cat:'classic',lv:1,id:'brahms',vi:'Khúc hát ru',ja:'ブラームスの子守歌',by:['Brahms','ブラームス'],bpm:80,
   txt:two('E:0.5 E:0.5 | G:2 E:0.5 E:0.5 | G:2 E:0.5 G:0.5 | C5 B4:1.5 A4:0.5 | A4 G4 D4:0.5 E4:0.5 | F4 D4 D4:0.5 E4:0.5 | F4:2 D4:0.5 F4:0.5 | B4:0.5 A4:0.5 G4 B4 | C5:2 C4:0.5 C4:0.5 | C5:2 A4:0.5 F4:0.5 | G4:2 E4:0.5 C4:0.5 | F4 G4 A4 | G4:2 C4:0.5 C4:0.5 | C5:2 A4:0.5 F4:0.5 | G4:2 E4:0.5 C4:0.5 | F4 E4 D4 | C4:3',
    '- C C C G7 G7 G7 G7 C F C F C F C G7 C','oom')},
- {cat:'classic',lv:2,id:'grace',vi:'Amazing Grace',ja:'アメイジング・グレイス',by:['Thánh ca Anh','イギリス聖歌'],bpm:84,
+ {cat:'other',lv:2,id:'grace',vi:'Amazing Grace',ja:'アメイジング・グレイス',by:['Thánh ca Anh','イギリス聖歌'],bpm:84,
   txt:two('G4 | C5:2 E5:0.5 C5:0.5 | E5:2 D5 | C5:2 A4 | G4:2 G4 | C5:2 E5:0.5 C5:0.5 | E5:2 D5 | G5:3 | G5:2 E5 | G5:2 E5:0.5 C5:0.5 | E5:2 D5 | C5:2 A4 | G4:2 G4 | C5:2 E5:0.5 C5:0.5 | E5:2 D5 | C5:3',
    '- C C F C C G G C C C F C C G7 C','oom')},
  {cat:'classic',lv:2,id:'minuet',meter:3,vi:'Minuet Sol trưởng',ja:'メヌエット ト長調',by:['Petzold (Bach)','ペツォールト(バッハ)'],
   txt:'D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 F#4 G4:0.5 A4:0.5 B4:0.5 G4:0.5 A4:3 D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:3'
    +' && G3:2 A3 B3:3 C4:3 B3:3 A3:3 G3:3 D4:2 B3 D3:3 G3:2 A3 B3:3 C4:3 B3:3 A3:3 G3:3 D4 D3:2 G3:3',bpm:100},
- {cat:'classic',lv:2,id:'green',vi:'Greensleeves',ja:'グリーンスリーブス',by:TRAD_EN,bpm:96,
+ {cat:'other',lv:2,id:'green',vi:'Greensleeves',ja:'グリーンスリーブス',by:TRAD_EN,bpm:96,
   txt:two('A4 | C5:2 D5 | E5:1.5 F5:0.5 E5 | D5:2 B4 | G4:1.5 A4:0.5 B4 | C5:2 A4 | A4:1.5 G#4:0.5 A4 | B4:2 G#4 | E4:2 A4 | C5:2 D5 | E5:1.5 F5:0.5 E5 | D5:2 B4 | G4:1.5 A4:0.5 B4 | C5:1.5 B4:0.5 A4 | G#4:1.5 F#4:0.5 G#4 | A4:3 | '
    +'G5:3 | G5:1.5 F#5:0.5 E5 | D5:2 B4 | G4:1.5 A4:0.5 B4 | C5:2 A4 | A4:1.5 G#4:0.5 A4 | B4:2 G#4 | E4:3 | G5:3 | G5:1.5 F#5:0.5 E5 | D5:2 B4 | G4:1.5 A4:0.5 B4 | C5:1.5 B4:0.5 A4 | G#4:1.5 F#4:0.5 G#4 | A4:3',
    '- Am C G Em Am E E E Am C G Em Am E Am C C G Em Am E E E C C G Em Am E Am','oom')},
@@ -1057,27 +1069,59 @@ function assignFingers(notes){
 const P={running:false,hands:'both',range:{from:0,to:0}};
 const GOOD_S=.12,OK_S=.26;   /* rhythm windows in seconds: on time / a little early or late */
 function songName(s){return s.custom?s.name:s[S.lang]}
-const songById=id=>BUILTIN.find(s=>s.id===id)||(()=>{const c=S.custom.find(s=>s.id===id);return c?{...c,custom:true}:null})();
+const songById=id=>allSongs().find(s=>s.id===id)||(()=>{const c=S.custom.find(s=>s.id===id);return c?{...c,custom:true}:null})();
 const starStr=n=>'★'.repeat(n)+'<span class="dim">'+'★'.repeat(3-n)+'</span>';
+/* ---------- song library: built-in songs + private library file (imported on the device, never on the web) ---------- */
+const LIBKEY='piano-cong-chua-lib';let LIB=[],LIBMETA=null;
+try{const x=JSON.parse(localStorage.getItem(LIBKEY)||'null');if(x&&Array.isArray(x.songs)){LIB=x.songs.map(s=>({...s,lib:true}));LIBMETA={title:x.title,imported:x.imported}}}catch(e){}
+const allSongs=()=>BUILTIN.concat(LIB);
+const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const NCOUNT={};const noteCount=s=>NCOUNT[s.id]!==undefined?NCOUNT[s.id]:(NCOUNT[s.id]=s.n||parseSong(s.txt).notes.length);
+S.libv=Object.assign({tab:'kids',lv:0},S.libv);
 function songsPick(){
   $('#songsPick').hidden=false;$('#songEdit').hidden=true;$('#songsPlay').hidden=true;$('#lane').hidden=true;$('#staffCv').hidden=true;$('#kbdock').classList.remove('withstaff');clearFing();
-  const L=S.lang==='ja'?1:0;
-  const mk=(s,el)=>{const r=parseSong(s.txt),b=document.createElement('button');b.className='song';
+  const L=S.lang==='ja'?1:0,tab=S.libv.tab,lv=S.libv.lv,q=fold($('#libSearch').value.trim());
+  const custom=S.custom.map(s=>({...s,custom:true,cat:'other'})),every=allSongs().concat(custom);
+  $$('#libTabs button').forEach(b=>{const c=b.dataset.c;b.textContent=t({kids:'tabKids',classic:'tabClassic',other:'tabOther'}[c])+' · '+every.filter(s=>s.cat===c).length;b.setAttribute('aria-pressed',c===tab&&!q)});
+  $$('#libLv button').forEach(b=>{const l=+b.dataset.l;b.textContent=l?T[S.lang].lv[l-1]:t('all');b.setAttribute('aria-pressed',l===lv)});
+  $('#libSearch').placeholder=t('search');
+  /* a search looks in every category */
+  let list=q?every.filter(s=>fold(songName(s)+' '+(s.by||[]).join(' ')+' '+(s.vi||'')+' '+(s.ja||'')+' '+(s.en||'')).includes(q)):every.filter(s=>s.cat===tab);
+  if(lv)list=list.filter(s=>s.lv===lv);
+  const el=$('#libList');el.innerHTML='';
+  list.forEach(s=>{const b=document.createElement('button');b.className='song';
     b.innerHTML='<b></b><small></small><div class="meta"></div>';
     b.querySelector('b').textContent=songName(s);
-    b.querySelector('small').textContent=(s.by?s.by[L]+' · ':'')+t('notesN',{n:r.notes.length});
-    const meta=b.querySelector('.meta');
-    if(s.lv){const x=document.createElement('span');x.className='tag l'+s.lv;x.textContent=T[S.lang].lv[s.lv-1];meta.appendChild(x)}
-    if(r.voices>1){const x=document.createElement('span');x.className='tag two';x.textContent=t('twoHands');meta.appendChild(x)}
-    if(S.hw.some(h=>h.id===s.id)){const x=document.createElement('span');x.className='tag hw';x.textContent='📌';meta.appendChild(x)}
+    b.querySelector('small').textContent=(s.by?s.by[L]+' · ':'')+t('notesN',{n:noteCount(s)});
+    const meta=b.querySelector('.meta'),tag=(cls,txt)=>{const x=document.createElement('span');x.className='tag '+cls;x.textContent=txt;meta.appendChild(x)};
+    if(s.lv)tag('l'+s.lv,T[S.lang].lv[s.lv-1]);
+    if(String(s.txt).includes('&&'))tag('two',t('twoHands'));
+    if(s.lib)tag('lib','📚');
+    if(s.custom)tag('hw','⭐');
+    if(S.hw.some(h=>h.id===s.id))tag('hw','📌');
     const rec=S.songs[s.id];if(rec&&rec.best){const x=document.createElement('span');x.className='best';x.innerHTML=starStr(rec.best);meta.appendChild(x)}
-    b.onclick=()=>songOpen(s);el.appendChild(b)};
-  const wrap=$('#builtinWrap');wrap.innerHTML='';
-  [['kids','catKids'],['classic','catClassic']].forEach(([c,k])=>{const h=document.createElement('h2');h.textContent=t(k);wrap.appendChild(h);
-    const l=document.createElement('div');l.className='songlist';BUILTIN.filter(s=>s.cat===c).forEach(s=>mk(s,l));wrap.appendChild(l)});
-  const cl=$('#customList');cl.innerHTML='';S.custom.forEach(s=>mk({...s,custom:true},cl));
-  const add=document.createElement('button');add.className='song add';add.textContent=t('addSong');add.onclick=()=>songEdit();cl.appendChild(add);
+    b.onclick=()=>songOpen(s);el.appendChild(b)});
+  if(tab==='other'&&!q){const add=document.createElement('button');add.className='song add';add.textContent=t('addSong');add.onclick=()=>songEdit();el.appendChild(add)}
+  else if(!list.length){const p=document.createElement('p');p.className='muted';p.textContent=t('noSongs');el.appendChild(p)}
+  $('#libInfo').textContent=LIB.length?t('libInfo',{n:LIB.length}):t('libHint');
+  $('#libImport').textContent=t('libImport');$('#libRemove').hidden=!LIB.length;$('#libRemove').textContent=t('libRemove');delete $('#libRemove').dataset.sure;
 }
+$$('#libTabs button').forEach(b=>b.onclick=()=>{S.libv.tab=b.dataset.c;$('#libSearch').value='';save();songsPick()});
+$$('#libLv button').forEach(b=>b.onclick=()=>{S.libv.lv=+b.dataset.l;save();songsPick()});
+$('#libSearch').oninput=()=>songsPick();
+$('#libImport').onclick=()=>$('#libFile').click();
+$('#libFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const x=JSON.parse(await f.text());if(!x||x.format!=='piano-cong-chua-library'||!Array.isArray(x.songs))throw 0;
+    const ok=x.songs.filter(s=>s&&s.id&&s.txt&&['kids','classic','other'].includes(s.cat)&&!parseSong(s.txt).errs.length);
+    const meta={format:x.format,title:x.title||'',imported:todayKey(),songs:ok};
+    try{localStorage.setItem(LIBKEY,JSON.stringify(meta))}catch(err){return toast(t('libFull'))}
+    LIB=ok.map(s=>({...s,lib:true}));LIBMETA={title:meta.title,imported:meta.imported};
+    toast(t('libDone',{n:ok.length}));songsPick();
+  }catch(err){toast(t('libBad'))}
+};
+$('#libRemove').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=t('libConfirm');return}
+  try{localStorage.removeItem(LIBKEY)}catch(err){}LIB=[];LIBMETA=null;songsPick()};
 let editing=null;
 function songEdit(s){
   editing=s||null;$('#songsPick').hidden=true;$('#songEdit').hidden=false;$('#songsPlay').hidden=true;$('#lane').hidden=true;$('#staffCv').hidden=true;clearFing();
