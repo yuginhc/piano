@@ -7,6 +7,13 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Piano Công Chúa">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Music&display=swap">
 <style>
 /* Base reset (Artifacts adds this automatically; needed when the file is opened or hosted on its own) */
@@ -112,7 +119,7 @@ h2{font-size:20px;font-weight:800}
 .mascot.bounce{transform:translateY(-14px)}
 input[type=range]{width:min(420px,100%);accent-color:var(--rose)}
 .seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
-.seg button{border:0;background:var(--card);padding:8px 18px;font-weight:800;min-height:44px}
+.seg button{border:0;background:var(--card);padding:8px 18px;font-weight:800;min-height:44px;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--plum);color:#fff}
 
 .petgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
@@ -147,10 +154,77 @@ input[type=range]{width:min(420px,100%);accent-color:var(--rose)}
 .modal{background:var(--card);border-radius:26px;padding:24px;max-width:420px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .modal .stars3{font-size:48px;letter-spacing:6px;color:var(--gold)}
 .modal .stars3 .dim{color:var(--line)}
+.modal{max-height:100%;overflow:auto}
 .modal .newpet{font-size:72px;animation:pop .6s ease-out}
 @keyframes pop{0%{transform:scale(.2) rotate(-20deg)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--plum);color:#fff;padding:12px 18px;border-radius:14px;z-index:30;max-width:min(560px,calc(100% - 32px));font-size:15px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- fit any screen: iPhone (portrait / landscape), iPad, desktop ---------- */
+body{height:100dvh}
+.top{flex-wrap:nowrap;padding-top:max(10px,env(safe-area-inset-top,0px))}
+.top>*{flex:none}
+.brand{flex:0 1 auto;overflow:hidden}
+#appName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lane{height:clamp(80px,26dvh,260px)}
+.keys{height:clamp(100px,22dvh,200px)}
+/* phones in portrait, small tablets in split view */
+@media (max-width:700px){
+  .top{gap:6px;padding-bottom:8px}
+  .brand #appName{display:none}
+  .chip,.backbtn{min-height:38px;padding:4px 11px;font-size:15px}
+  .lang button{min-height:34px;padding:4px 10px;font-size:15px}
+  .chip .txt,.backbtn .txt{display:none}
+  .stage{padding-block:12px}
+  .view{gap:12px}
+  h1{font-size:22px} h2{font-size:18px}
+  .btn{min-height:44px;font-size:16px;padding:8px 18px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .card{padding:12px} .card .pic{width:54px;height:54px;font-size:34px}
+  .songlist,.levels{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .bpm{font-size:60px} .mascot{font-size:52px}
+}
+@media (max-width:360px){.brand{display:none}}
+@media (max-width:380px){
+  .top{gap:4px}
+  .chip,.backbtn{padding:3px 8px;gap:4px}
+  .lang button{padding:3px 7px;font-size:14px}
+}
+/* short screens: phones in landscape */
+@media (max-height:520px){
+  .top{padding-top:max(4px,env(safe-area-inset-top,0px));padding-bottom:4px;gap:6px}
+  .chip,.backbtn{min-height:34px;padding:3px 10px;font-size:14px}
+  .lang button{min-height:30px;padding:3px 9px;font-size:14px}
+  .brand svg{width:24px;height:24px} .brand{font-size:17px}
+  .stage{padding-block:8px}
+  .view{gap:8px}
+  h1{font-size:19px} h2{font-size:17px}
+  .btn{min-height:38px;font-size:15px;padding:6px 14px}
+  .seg button{min-height:34px;padding:4px 12px}
+  .feedback{font-size:17px;min-height:22px}
+  #lane{height:clamp(56px,22dvh,140px)}
+  .keys{height:clamp(84px,32dvh,150px)}
+  .wk{padding-bottom:4px} .wk .oct{display:none}
+  .play{grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:10px}
+  .staffcard{min-height:0;padding:4px}
+  .staffcard svg{max-height:44dvh}
+  .bignote{font-size:42px}
+  .metro{padding:12px;gap:8px} .bpm{font-size:48px} .mascot{font-size:40px}
+}
+/* song player: one compact block of controls on small screens */
+@media (max-width:700px),(max-height:520px){
+  #songsPlay>.row:first-child h1{font-size:19px}
+  #songsPlay .row{gap:6px}
+  #spHandsRow .muted{display:none}
+  #spTempo{width:110px!important}
+  #songsPlay .btn{min-height:38px;font-size:15px;padding:6px 14px}
+}
+/* phones in landscape: title, buttons, tempo and hands flow on one or two lines */
+@media (max-height:520px){
+  #songsPlay{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  #songsPlay>.row{display:contents}
+  #songsPlay>.row:first-child h1{font-size:17px;margin-right:4px}
+}
 </style>
 </head>
 <body>
@@ -158,8 +232,8 @@ input[type=range]{width:min(420px,100%);accent-color:var(--rose)}
 <header class="top gut">
   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24 L6 10 L12 16 L16 6 L20 16 L26 10 L28 24 Z" fill="#D4962A"/><rect x="4" y="24" width="24" height="4" rx="1.5" fill="#D24675"/><circle cx="16" cy="6" r="2.4" fill="#D24675"/><circle cx="6" cy="10" r="2" fill="#D24675"/><circle cx="26" cy="10" r="2" fill="#D24675"/></svg><span id="appName"></span></div>
   <button class="backbtn" id="backBtn" hidden></button>
-  <button class="chip" id="micBtn" hidden aria-pressed="false"><span>🎤</span><span id="micLbl"></span></button>
-  <button class="chip" id="lblBtn" aria-pressed="true"><span>ドレミ</span><span id="lblLbl"></span></button>
+  <button class="chip" id="micBtn" hidden aria-pressed="false"><span aria-hidden="true">🎤</span><span id="micLbl" class="txt"></span></button>
+  <button class="chip" id="lblBtn" aria-pressed="true"><span aria-hidden="true">ドレミ</span><span id="lblLbl" class="txt"></span></button>
   <span class="chip"><span class="star">★</span><span id="starCount">0</span></span>
   <div class="lang" role="group" aria-label="Language"><button data-lang="vi">VI</button><button data-lang="ja">日本語</button></div>
 </header>
@@ -460,8 +534,10 @@ function stopAll(){songStop();mtStop();NG.active=false;E.active=false;clearKeys(
 
 function applyText(){
   document.documentElement.lang=S.lang;
-  $('#appName').textContent=t('appName');$('#backBtn').textContent=t('back');
+  $('#appName').textContent=t('appName');
+  const bb=$('#backBtn');bb.innerHTML='<span aria-hidden="true">‹</span> <span class="txt"></span>';bb.querySelector('.txt').textContent=t('back').replace(/^‹\s*/,'');bb.setAttribute('aria-label',t('back').replace(/^‹\s*/,''));
   $('#micLbl').textContent=t('mic');$('#lblLbl').textContent=t('labels');
+  $('#micBtn').setAttribute('aria-label',t('mic'));$('#lblBtn').setAttribute('aria-label',t('labels'));
   $('#lblBtn').classList.toggle('on',S.labels);$('#lblBtn').setAttribute('aria-pressed',S.labels);
   $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));
