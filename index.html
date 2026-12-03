@@ -386,7 +386,11 @@ save:'Lưu bài',cancel:'Hủy',del:'Xóa',parseErr:'Chưa hiểu các nốt: {l
 again:'Chơi lại',home:'Về trang chủ',result:'{ok}/10 nốt đúng ngay lần đầu · {sec} giây',songResult:'Bấm nhầm {n} lần',songPerfect:'Không nhầm nốt nào!',
 newPet:'Bé có bạn mới: {name}!',toNext:'Còn {n} sao nữa là có bạn thú cưng mới.',allPets:'Bé đã có đủ 12 bạn thú cưng!',
 beats:'Nhịp',play:'Bắt đầu',
-micFail:'Không mở được micro. Hãy mở app qua trang web https (ví dụ GitHub Pages) và cho phép micro: trên iPad vào Cài đặt › Safari › Micro, chọn Hỏi hoặc Cho phép.',micOn:'Đang nghe đàn thật. Đặt iPad gần loa đàn điện.',
+micFail:'Không mở được micro.',
+micHttps:'Micro chỉ chạy khi mở app qua https: yuginhc.github.io/piano',
+micDenied:'Micro đang bị chặn cho trang này. Trong Safari bấm aA › Cài đặt trang web › Micro › Cho phép, rồi tải lại trang. Nếu mở từ màn hình chính: Cài đặt › Safari › Micro › Hỏi.',
+micBusy:'Micro đang bị ứng dụng khác dùng (gọi điện, ghi âm, Zoom…). Tắt ứng dụng đó rồi thử lại.',
+micNone:'Không tìm thấy micro trên máy này.',micOn:'Đang nghe đàn thật. Đặt iPad gần loa đàn điện.',
 freeTip:'Bấm một phím bất kỳ',notesN:'{n} nốt',catKids:'Bài thiếu nhi',catClassic:'Nhạc cổ điển bất hủ',twoHands:'2 tay',lv:['Dễ','Vừa','Khó'],
 hBoth:'Hai tay',hR:'Tay phải',hL:'Tay trái',handsTip:'Bé tập một tay thì app tự đàn tay còn lại (nốt tay trái màu tím).',
 editHelp2:' Muốn có tay trái: viết && rồi viết tiếp các nốt tay trái. Dùng + để bấm cùng lúc, ví dụ C3+G3:2.',days:['CN','T2','T3','T4','T5','T6','T7']},
@@ -407,7 +411,11 @@ save:'ほぞん',cancel:'やめる',del:'けす',parseErr:'わからない音符
 again:'もういちど',home:'ホームへ',result:'1回目で せいかい {ok}/10・{sec}秒',songResult:'まちがい {n}回',songPerfect:'まちがい なし!',
 newPet:'あたらしい おともだち: {name}!',toNext:'あと星 {n}こで あたらしい ペット。',allPets:'ペット12ひき ぜんぶ あつまったよ!',
 beats:'拍子',play:'スタート',
-micFail:'マイクを ひらけませんでした。https のウェブページ(GitHub Pagesなど)で ひらいて、マイクを 許可してください(iPad: 設定 › Safari › マイク)。',micOn:'ほんもののピアノを きいているよ。電子ピアノの スピーカーの ちかくに おいてね。',
+micFail:'マイクを ひらけませんでした。',
+micHttps:'マイクは https で ひらいたときだけ つかえます: yuginhc.github.io/piano',
+micDenied:'このページの マイクが ブロックされています。Safariの aA › Webサイトの設定 › マイク › 許可 にして、ページを 再読み込みしてください。ホーム画面から ひらく場合: 設定 › Safari › マイク › 確認。',
+micBusy:'ほかのアプリ(電話・録音・Zoomなど)が マイクを つかっています。とじてから もういちど ためしてね。',
+micNone:'この端末に マイクが みつかりません。',micOn:'ほんもののピアノを きいているよ。電子ピアノの スピーカーの ちかくに おいてね。',
 freeTip:'すきな けんばんを おしてね',notesN:'{n}音',catKids:'こどもの うた',catClassic:'クラシックの 名曲',twoHands:'りょうて',lv:['やさしい','ふつう','むずかしい'],
 hBoth:'りょうて',hR:'みぎて',hL:'ひだりて',handsTip:'かたてで れんしゅうすると、もうかたほうは アプリが ひくよ(ひだりては むらさき)。',
 editHelp2:' ひだりても いれるときは && のあとに ひだりての音符を 書きます。+ で 同時に おす音(れい: C3+G3:2)。',days:['日','月','火','水','木','金','土']}
@@ -1000,12 +1008,21 @@ function closeModal(){$('#overlay').hidden=true}
 
 /* ---------- microphone (works when hosted on its own https page) ---------- */
 const MIC={on:false,cand:-1,stable:0,fired:-1,prev:0,frame:0};
+/* iOS: the 'playback' audio session (sound even with the silent switch on) forbids recording,
+   so the session is switched to 'auto' while the mic is on and back to 'playback' afterwards */
+const setSession=type=>{try{if(navigator.audioSession)navigator.audioSession.type=type}catch(e){}};
 async function toggleMic(){
-  if(MIC.on){MIC.on=false;MIC.stream&&MIC.stream.getTracks().forEach(x=>x.stop());updMic();return}
-  ensureAudio();
-  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
-    MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-  catch(e){toast(t('micFail'));return}
+  if(MIC.on){MIC.on=false;MIC.stream&&MIC.stream.getTracks().forEach(x=>x.stop());setSession('playback');updMic();return}
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(t('micHttps'));return}
+  ensureAudio();setSession('auto');
+  try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){
+    /* some devices reject the processing options: try again with a plain request */
+    if(e&&e.name!=='NotAllowedError'&&e.name!=='SecurityError'){try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:true});e=null}catch(e2){e=e2}}
+    if(e){setSession('playback');const n=e&&e.name||'Error';
+      toast(t(n==='NotAllowedError'||n==='SecurityError'?'micDenied':n==='NotReadableError'||n==='AbortError'?'micBusy':n==='NotFoundError'?'micNone':'micFail')+' ('+n+')');return}
+  }
+  if(ctx.state!=='running')try{await ctx.resume()}catch(e){}
   const src=ctx.createMediaStreamSource(MIC.stream);MIC.an=ctx.createAnalyser();MIC.an.fftSize=2048;src.connect(MIC.an);
   MIC.buf=new Float32Array(2048);MIC.on=true;updMic();toast(t('micOn'));micLoop();
 }
@@ -1032,7 +1049,7 @@ function micLoop(){
 
 /* ---------- misc ---------- */
 let toastT;function toast(msg){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}
-  el.textContent=msg;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,4500)}
+  el.textContent=msg;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,Math.max(4500,msg.length*70))}
 async function wake(){try{if(navigator.wakeLock&&!wake.l)wake.l=await navigator.wakeLock.request('screen'),wake.l.addEventListener('release',()=>wake.l=null)}catch(e){}}
 
 $('#backBtn').onclick=()=>show('home');
