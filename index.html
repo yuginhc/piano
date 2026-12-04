@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Piano Công Chúa</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,6 +30,8 @@ html,body{margin:0;padding:0}
   color-scheme:light;
 }
 html,body{height:100%}
+/* no double-tap zoom anywhere (scroll areas such as the keyboard start a new touch-action chain, so set it on all) */
+*,*::before,*::after{touch-action:manipulation}
 body{background:var(--blush);color:var(--plum);font-family:var(--font);font-size:16px;display:flex;flex-direction:column;overflow:hidden;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -457,7 +459,7 @@ startTip:'Mẹo cho bố mẹ: tắt chế độ im lặng của iPad và tăng 
 notes:'Đọc nốt nhạc',notesD:'Nhìn nốt trên khuông nhạc, bấm đúng phím đàn.',ear:'Đôi tai thần kỳ',earD:'Nghe kỹ rồi đoán nốt cao hay thấp.',
 songs:'Đàn theo bài hát',songsD:'Nốt nhạc rơi xuống, bé đàn theo từng nốt.',free:'Đàn tự do',freeD:'Bấm phím nào cũng thấy tên nốt và vị trí trên khuông.',
 metro:'Máy đếm nhịp',metroD:'Giữ nhịp đều khi tập bài của cô giáo.',pets:'Thú cưng của bé',petsD:'Mỗi 5 ngôi sao đổi được một bạn thú cưng mới.',
-back:'‹ Trang chủ',labels:'Tên nốt',mic:'Đàn thật',week:'7 ngày tập gần đây',pickLevel:'Chọn màn chơi. Mỗi màn có 10 nốt.',
+back:'‹ Trang chủ',backUp:'Quay lại',labels:'Tên nốt',mic:'Đàn thật',week:'7 ngày tập gần đây',pickLevel:'Chọn màn chơi. Mỗi màn có 10 nốt.',
 lv_t1:'Khóa Sol · Đô đến Sol',lv_t2:'Khóa Sol · Đô đến Đô',lv_t3:'Khóa Sol · cả khuông nhạc',lv_b1:'Khóa Fa · Đô đến Đô',lv_b2:'Khóa Fa · cả khuông nhạc',lv_mix:'Trộn khóa Sol và khóa Fa',
 qOf:'Câu {n}/10',findKey:'Nốt này là phím nào?',right:'Đúng rồi!',wrong:'Chưa đúng, đây là nốt {name}',
 earHL:'Cao hay thấp?',earFind:'Tìm nốt',earHLq:'Nốt thứ hai cao hơn hay thấp hơn nốt đầu?',higher:'⬆ Cao hơn',lower:'⬇ Thấp hơn',listen:'🔊 Nghe lại',earFindq:'Nghe nốt này rồi tìm trên bàn phím',
@@ -507,7 +509,7 @@ startTip:'おうちのかたへ:iPadのサイレントモードをオフにし�
 notes:'音符よみ',notesD:'五線の音符を見て、けんばんを おしてね。',ear:'まほうの耳',earD:'よくきいて、高いか低いか あててね。',
 songs:'曲に あわせて ひこう',songsD:'おちてくる音符に あわせて ひいてね。',free:'じゆうに ひこう',freeD:'おしたけんばんの 音名と 五線の場所が わかるよ。',
 metro:'メトロノーム',metroD:'先生の曲を れんしゅうするとき、テンポを まもろう。',pets:'わたしの ペット',petsD:'星を5こ あつめると、あたらしい ペットが くるよ。',
-back:'‹ ホーム',labels:'音名',mic:'ほんものピアノ',week:'さいきん7日の れんしゅう',pickLevel:'レベルを えらんでね。1かい 10もん。',
+back:'‹ ホーム',backUp:'もどる',labels:'音名',mic:'ほんものピアノ',week:'さいきん7日の れんしゅう',pickLevel:'レベルを えらんでね。1かい 10もん。',
 lv_t1:'ト音記号・ドからソ',lv_t2:'ト音記号・ドからド',lv_t3:'ト音記号・五線ぜんぶ',lv_b1:'ヘ音記号・ドからド',lv_b2:'ヘ音記号・五線ぜんぶ',lv_mix:'ト音記号とヘ音記号ミックス',
 qOf:'{n}/10もんめ',findKey:'この音符は どのけんばん?',right:'せいかい!',wrong:'ざんねん、これは {name} だよ',
 earHL:'高い?低い?',earFind:'音さがし',earHLq:'2つめの音は 1つめより 高い?低い?',higher:'⬆ 高い',lower:'⬇ 低い',listen:'🔊 もういちど',earFindq:'音をきいて けんばんで さがしてね',
@@ -675,13 +677,12 @@ const KB_VIEWS=['notes','ear','songs','free'];
 function show(v){
   stopAll();view=v;
   $$('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
-  $('#backBtn').hidden=v==='home';
   $('#kbdock').hidden=!KB_VIEWS.includes(v);$('#micBtn').hidden=!KB_VIEWS.includes(v);
   $('#midiBtn').hidden=!KB_VIEWS.includes(v)||!navigator.requestMIDIAccess;
   $('#lane').hidden=true;$('#staffCv').hidden=true;$('#kbdock').classList.remove('withstaff');clearFing();
   ({home:renderHome,notes:notesPick,ear:earStart,songs:songsPick,free:freeStart,metro:mtRender,pets:renderPets,help:renderHelp,progress:renderProgress}[v])();
   if(KB_VIEWS.includes(v))requestAnimationFrame(()=>scrollToNote(64));
-  $('#stage').scrollTop=0;
+  $('#stage').scrollTop=0;updBack();
 }
 function stopAll(){songStop();mtStop();NG.active=false;clearInterval(NG.timer);E.active=false;clearTimeout(E.tmr);clearKeys('hint');clearKeys('show');closeModal()}
 
@@ -696,7 +697,7 @@ function applyText(){
   $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));
   $('#starCount').textContent=S.stars;
-  renderKeyLabels();
+  renderKeyLabels();if(typeof updBack==='function'&&view)updBack();
 }
 function week(el){
   el.innerHTML='';const now=new Date();
@@ -716,7 +717,7 @@ function renderHome(){
   const c=$('#homeCards');c.innerHTML='';
   items.forEach(([v,e])=>{const b=document.createElement('button');b.className='card';
     b.innerHTML=`<div class="pic">${e}</div><div><b></b><span></span></div>`;
-    b.querySelector('b').textContent=t(v);b.querySelector('span').textContent=t(v+'D');b.onclick=()=>show(v);c.appendChild(b)});
+    b.querySelector('b').textContent=t(v);b.querySelector('span').textContent=t(v+'D');b.onclick=()=>{show(v);navPush()};c.appendChild(b)});
   week($('#weekHome'));
 }
 
@@ -732,12 +733,14 @@ function notesPick(){
   const L=$('#levelList');L.innerHTML='';
   LEVELS.forEach(lv=>{const b=document.createElement('button');b.className='lvl';const best=S.best[lv.id]||0;
     b.innerHTML='<b></b><small>'+'★'.repeat(best)+'<span style="color:var(--line)">'+'★'.repeat(3-best)+'</span></small>';
-    b.querySelector('b').textContent=t('lv_'+lv.id);b.onclick=()=>ngStart(lv);L.appendChild(b)});
+    b.querySelector('b').textContent=t('lv_'+lv.id);b.onclick=()=>{ngStart(lv);navPush()};L.appendChild(b)});
+  updBack();
 }
 function ngStart(lv){
   clearInterval(NG.timer);
   Object.assign(NG,{active:true,lv,q:0,ok:0,res:[],t0:Date.now(),prev:null});
   $('#notesPick').hidden=true;$('#notesPlay').hidden=false;
+  updBack();
   if(lv.timed)NG.timer=setInterval(()=>{if(!NG.active)return clearInterval(NG.timer);ngTimer();if(ngLeft()<=0)ngEnd()},250);
   ngNext();
 }
@@ -1101,11 +1104,12 @@ function songsPick(){
     if(s.custom)tag('hw','⭐');
     if(S.hw.some(h=>h.id===s.id))tag('hw','📌');
     const rec=S.songs[s.id];if(rec&&rec.best){const x=document.createElement('span');x.className='best';x.innerHTML=starStr(rec.best);meta.appendChild(x)}
-    b.onclick=()=>songOpen(s);el.appendChild(b)});
-  if(tab==='other'&&!q){const add=document.createElement('button');add.className='song add';add.textContent=t('addSong');add.onclick=()=>songEdit();el.appendChild(add)}
+    b.onclick=()=>{songOpen(s);navPush()};el.appendChild(b)});
+  if(tab==='other'&&!q){const add=document.createElement('button');add.className='song add';add.textContent=t('addSong');add.onclick=()=>{songEdit();navPush()};el.appendChild(add)}
   else if(!list.length){const p=document.createElement('p');p.className='muted';p.textContent=t('noSongs');el.appendChild(p)}
   $('#libInfo').textContent=LIB.length?t('libInfo',{n:LIB.length}):t('libHint');
   $('#libImport').textContent=t('libImport');$('#libRemove').hidden=!LIB.length;$('#libRemove').textContent=t('libRemove');delete $('#libRemove').dataset.sure;
+  updBack();
 }
 $$('#libTabs button').forEach(b=>b.onclick=()=>{S.libv.tab=b.dataset.c;$('#libSearch').value='';save();songsPick()});
 $$('#libLv button').forEach(b=>b.onclick=()=>{S.libv.lv=+b.dataset.l;save();songsPick()});
@@ -1127,7 +1131,7 @@ let editing=null;
 function songEdit(s){
   editing=s||null;$('#songsPick').hidden=true;$('#songEdit').hidden=false;$('#songsPlay').hidden=true;$('#lane').hidden=true;$('#staffCv').hidden=true;clearFing();
   $('#edName').value=s?s.name:'';$('#edNotes').value=s?s.txt:'';$('#edErr').textContent='';
-  $('#songEdit [data-t="editHelp"]').textContent=t('editHelp')+t('editHelp2');
+  $('#songEdit [data-t="editHelp"]').textContent=t('editHelp')+t('editHelp2');updBack();
 }
 $('#edCancel').onclick=()=>songsPick();
 $('#edTry').onclick=()=>{const r=parseSong($('#edNotes').value);$('#edErr').textContent=r.errs.length?t('parseErr',{list:r.errs.join(' ')}):'';
@@ -1170,7 +1174,7 @@ function songOpen(s){
     const e2=document.createElement('button');e2.className='btn alt';e2.textContent=t('del');
     e2.onclick=()=>{if(e2.dataset.sure){S.custom=S.custom.filter(x=>x.id!==s.id);S.hw=S.hw.filter(h=>h.id!==s.id);save();songStop();songsPick()}else{e2.dataset.sure=1;e2.textContent=t('del')+' ?';e2.style.background='var(--red-soft)'}};
     extra.append(e1,e2);ex.appendChild(extra)}
-  updOpts();applyView();songReset();
+  updOpts();applyView();songReset();updBack();
   requestAnimationFrame(()=>{applyView();follow(true)});
 }
 function updTempo(){$('#spTempo').value=P.bpm;$('#spTempoV').textContent=P.bpm}
@@ -1649,14 +1653,49 @@ let toastT;function toast(msg){let el=$('.toast');if(!el){el=document.createElem
   el.textContent=msg;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,Math.max(4500,msg.length*70))}
 async function wake(){try{if(navigator.wakeLock&&!wake.l)wake.l=await navigator.wakeLock.request('screen'),wake.l.addEventListener('release',()=>wake.l=null)}catch(e){}}
 
-$('#backBtn').onclick=()=>show('home');
+/* iOS Safari ignores user-scalable=no: stop pinch zoom while a keyboard is on screen, and quick second taps on
+   the keyboard / falling notes / staff from zooming (keys themselves react on pointerdown, so nothing is lost) */
+document.addEventListener('gesturestart',e=>{if(KB_VIEWS.includes(view))e.preventDefault()},{passive:false});
+let lastTouchEnd=0;document.addEventListener('touchend',e=>{const now=Date.now();
+  if(now-lastTouchEnd<400&&e.target.closest&&e.target.closest('#kbdock,#lane,#staffCv'))e.preventDefault();lastTouchEnd=now},{passive:false});
+
+/* Back: one level up - a song or the song editor -> the song list, a note-reading game -> its level list,
+   anything else -> home. The browser/edge-swipe back gesture does the same (each level is a history entry). */
+const NAV={depth:0};
+function navPush(){try{history.pushState({p:1},'');NAV.depth++}catch(e){}}
+function subScreen(){
+  if(view==='songs'&&($('#songsPlay').hidden===false||$('#songEdit').hidden===false))return'songs';
+  if(view==='notes'&&$('#notesPlay').hidden===false)return'notes';
+  return null}
+function goBack(){
+  const sub=subScreen();
+  if(sub==='songs'){songStop();$('#lane').hidden=true;$('#staffCv').hidden=true;songsPick()}
+  else if(sub==='notes'){NG.active=false;clearInterval(NG.timer);clearKeys('show');notesPick()}
+  else if(view!=='home')show('home');
+  updBack();$('#stage').scrollTop=0}
+function updBack(){const bb=$('#backBtn'),sub=subScreen();bb.hidden=view==='home';
+  const txt=sub?t('backUp'):t('back').replace(/^‹\s*/,'');bb.querySelector('.txt').textContent=txt;bb.setAttribute('aria-label',txt)}
+window.addEventListener('popstate',()=>{if(NAV.depth>0)NAV.depth--;goBack()});
+$('#backBtn').onclick=()=>{if(NAV.depth>0)history.back();else goBack()};
 $('#micBtn').onclick=toggleMic;$('#midiBtn').onclick=toggleMidi;
 $('#lblBtn').onclick=()=>{S.labels=!S.labels;save();applyText()};
-$$('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();applyText();
-  if(view==='songs'&&!$('#songsPlay').hidden)$('#songTitle').textContent=songName(P.song);
-  else if(view==='notes'&&NG.active){$('#ngQ').textContent=t('qOf',{n:NG.q+1})}
-  else if(view==='ear'){earStart()}
-  else if(['home','notes','songs','metro','pets','free','help','progress'].includes(view))show(view)});
+/* switching language rewrites every text of the screen that is open, without stopping what is going on */
+$$('[data-lang]').forEach(b=>b.onclick=()=>{if(b.dataset.lang===S.lang)return;S.lang=b.dataset.lang;save();applyText();relabel()});
+function relabel(){
+  if(view==='songs'&&!$('#songsPlay').hidden&&P.song){
+    $('#songTitle').textContent=songName(P.song);updHands();updOpts();
+    const sel=$('#spSect');[...sel.options].forEach(o=>{const i=+o.value;o.textContent=i<0?t('wholeSong'):t('barsRange',{a:i+1,b:Math.min(i+2,P.song.bars.length)})});
+    const del=$('#spExtra .btn:nth-child(2)');if(del){del.textContent=t('del');delete del.dataset.sure;del.style.background=''}
+    if(!P.running){$('#songStatus').textContent='';$('#songStatus').className='feedback';showPosition()}
+    else if(P.mode==='rhythm'){$('#songStatus').textContent=''}
+    drawLane();drawStaff()}
+  else if(view==='songs'&&!$('#songEdit').hidden)$('#songEdit [data-t="editHelp"]').textContent=t('editHelp')+t('editHelp2');
+  else if(view==='notes'&&!$('#notesPlay').hidden){
+    if(NG.active){if(NG.lv.timed)ngTimer();else $('#ngQ').textContent=t('qOf',{n:NG.q+1})}
+    $('#ngFb').textContent='';$('#ngFb').className='feedback'}
+  else if(view==='ear')earStart();
+  else show(view);
+  updBack()}
 $$('[data-ear]').forEach(b=>b.onclick=()=>earStart(b.dataset.ear));
 $('#earReplay').onclick=()=>earPlay();
 $('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal()});
