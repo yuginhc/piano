@@ -1231,7 +1231,7 @@ function songRun(mode,keep){
     else if(mode==='rhythm'&&mine(n))targets.push(n);
     else auto.push(n)}
   const lead=mode==='rhythm'?P.song.countIn:Math.min(2,P.song.countIn);
-  Object.assign(P,{mode,running:true,groups,auto,targets,gi:0,ai:0,t:from-lead,mistakes:0,
+  Object.assign(P,{mode,running:true,groups,auto,targets,gi:0,gAt:performance.now(),ai:0,t:from-lead,mistakes:0,
     stats:{good:0,ok:0,miss:0,wrong:0},nextClick:mode==='rhythm'?from-lead:from,last:performance.now()});
   $('#songStatus').textContent='';$('#songStatus').className='feedback';wake();P.raf=requestAnimationFrame(songTick);
 }
@@ -1269,11 +1269,14 @@ function songKey(m,src){
     const g=P.groups[P.gi];if(!g||g.start-P.t>1.01)return;
     /* the microphone hears one pitch at a time (and sometimes an octave off), and it also hears the hand the app plays:
        one matching note completes the whole chord, and anything else is ignored instead of counted as a mistake */
-    if(mic){if(g.notes.some(x=>x.m%12===m%12)){g.notes.forEach(x=>{if(!x.hit){x.hit=true;flashKey(x.m,'good',300)}});P.gi++}return}
+    /* chords heard through the microphone are checked note by note on the spectrum (micHear) */
+    if(mic&&g.notes.length>1&&MIC.pkAt)return;
+    if(mic){if(g.notes.some(x=>x.m%12===m%12)){g.notes.forEach(x=>{if(!x.hit){x.hit=true;flashKey(x.m,'good',300)}});nextGroup()}return}
     const n=g.notes.find(x=>!x.hit&&x.m===m);
-    if(n){n.hit=true;flashKey(m,'good',300);if(g.notes.every(x=>x.hit))P.gi++}
+    if(n){n.hit=true;flashKey(m,'good',300);if(g.notes.every(x=>x.hit))nextGroup()}
     else if(!g.notes.some(x=>x.m===m)){P.mistakes++;flashKey(m,'bad',300)}
   }else if(P.mode==='rhythm'){
+    if(mic&&MIC.pkAt)return;   /* judged on the spectrum right after each strike (micHear) */
     const bps=P.bpm/60,okB=OK_S*bps,goodB=GOOD_S*bps;let best=null;
     for(const n of P.targets){if(n.start>P.t+okB)break;if(n.judge)continue;
       if((mic?n.m%12===m%12:n.m===m)&&Math.abs(n.start-P.t)<=okB&&(!best||Math.abs(n.start-P.t)<Math.abs(best.start-P.t)))best=n}
@@ -1283,6 +1286,25 @@ function songKey(m,src){
     mark(best);if(mic)P.targets.forEach(n=>{if(!n.judge&&Math.abs(n.start-best.start)<1e-6)mark(n)});
     flashKey(m,kind==='good'?'good':'hint',250);rFeedback(kind);
   }
+}
+function nextGroup(){P.gi++;P.gAt=performance.now()}
+/* Microphone + spectrum (several keys at once). Only sound after a strike that came after the current chord was
+   shown counts, so a chord still ringing from before cannot complete the next one.
+   - wait mode: each note heard after the strike turns green; when all notes of the chord are green, move on
+     (single notes keep using the pitch reading, which is faster);
+   - rhythm mode: within 0.4 s after a strike, every target near the strike time whose key is heard is judged,
+     on the strike time (not the time the spectrum confirmed it). */
+function micHear(pk,now){
+  MIC.pkAt=now;if(view!=='songs'||!P.running)return;
+  const since=now-MIC.onsetAt;if(since<30||since>400)return;
+  if(P.mode==='wait'){const g=P.groups[P.gi];if(!g||g.notes.length<2||g.start-P.t>1.01||MIC.onsetAt<(P.gAt||0))return;
+    g.notes.forEach(x=>{if(!x.hit&&micHas(pk,x.m)){x.hit=true;flashKey(x.m,'good',300)}});
+    if(g.notes.every(x=>x.hit))nextGroup()}
+  else if(P.mode==='rhythm'){const bps=P.bpm/60,okB=OK_S*bps,goodB=GOOD_S*bps,ts=P.t-since/1000*bps;let any=null;
+    for(const n of P.targets){if(n.start>ts+okB)break;if(n.judge||Math.abs(n.start-ts)>okB)continue;
+      if(micHas(pk,n.m)){const d=ts-n.start,kind=Math.abs(d)<=goodB?'good':d<0?'early':'late';
+        n.judge=kind;n.hit=true;kind==='good'?P.stats.good++:P.stats.ok++;flashKey(n.m,kind==='good'?'good':'hint',250);any=kind}}
+    if(any)rFeedback(any)}
 }
 function runResult(){
   if(P.mode==='rhythm'){const s=P.stats,tot=Math.max(1,P.targets.length);
@@ -1476,7 +1498,7 @@ async function toggleMic(){
   const src=ctx.createMediaStreamSource(MIC.stream);
   /* Safari only runs nodes that lead to the speakers: route the mic there through a silent gain */
   MIC.sink=ctx.createGain();MIC.sink.gain.value=0;MIC.sink.connect(ctx.destination);
-  MIC.noise=.001;MIC.lastRing=0;MIC.onsetAt=-1e9;MIC.pressedAt=-1e9;MIC.fireAt={};MIC.cand=-1;MIC.stable=0;MIC.an=null;
+  MIC.noise=.001;MIC.pkAt=0;MIC.lastRing=0;MIC.onsetAt=-1e9;MIC.pressedAt=-1e9;MIC.fireAt={};MIC.cand=-1;MIC.stable=0;MIC.an=null;
   /* iOS suspends/interrupts the context (phone call, other app, screen lock): wake it up */
   MIC.wake=setInterval(()=>{if(ctx.state!=='running')ctx.resume().catch(()=>{})},500);
   let threaded=false;
@@ -1490,16 +1512,21 @@ async function toggleMic(){
    The worker always works on the newest block (older ones are dropped), so a slow device never builds a backlog. */
 async function micThreads(src){
   if(!ctx.audioWorklet||!window.Worker||!window.AudioWorkletNode)return false;
-  const tap=`class MicTap extends AudioWorkletProcessor{constructor(){super();this.p=null;this.b=new Float32Array(2048);this.i=0;this.c=0;
+  /* the worklet only forwards each new 512-sample chunk; the worker keeps the last 8192 samples (~170 ms):
+     the newest 2048 for the pitch of single notes, all of them for the spectral peaks used for chords */
+  const tap=`class MicTap extends AudioWorkletProcessor{constructor(){super();this.p=null;this.b=new Float32Array(512);this.c=0;
     this.port.onmessage=e=>{this.p=e.data.port}}
-    process(ins){const x=ins[0]&&ins[0][0];if(x&&this.p){const b=this.b;for(let k=0;k<x.length;k++){b[this.i]=x[k];this.i=(this.i+1)&2047}
-      this.c+=x.length;if(this.c>=512){this.c=0;const o=new Float32Array(2048);o.set(b.subarray(this.i));o.set(b.subarray(0,this.i),2048-this.i);
-        this.p.postMessage(o,[o.buffer])}}return true}}
+    process(ins){const x=ins[0]&&ins[0][0];if(x&&this.p){for(let k=0;k<x.length;k++){this.b[this.c++]=x[k];
+      if(this.c===512){this.p.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(512);this.c=0}}}return true}}
     registerProcessor('mic-tap',MicTap);`;
   if(!MIC.tapLoaded){await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([tap],{type:'application/javascript'})));MIC.tapLoaded=true}
-  const work=`const MIC={};const micGate=()=>.0015;${detect.toString()};const sr=${ctx.sampleRate};let last=null,busy=false;
-    function run(){const b=last;last=null;postMessage(detect(b,sr));if(last)setTimeout(run,0);else busy=false}
-    onmessage=e=>{e.data.port.onmessage=ev=>{last=ev.data;if(!busy){busy=true;setTimeout(run,0)}}};`;
+  const work=`const MIC={};const micGate=()=>.0015;${detect.toString()};const spectrumPeaks=${spectrumPeaks.toString()};
+    const sr=${ctx.sampleRate},R=8192,ring=new Float32Array(R),lin=new Float32Array(R);let w=0,fresh=false,busy=false,lastPk=0,t=0;
+    function run(){fresh=false;lin.set(ring.subarray(w));lin.set(ring.subarray(0,w),R-w);
+      const r=detect(lin.subarray(R-2048),sr);t+=1;
+      if(t-lastPk>=2&&r.rms>.0015){lastPk=t;r.pk=spectrumPeaks(lin,sr)}
+      postMessage(r);if(fresh)setTimeout(run,0);else busy=false}
+    onmessage=e=>{e.data.port.onmessage=ev=>{const x=ev.data;ring.set(x,w);w=(w+x.length)%R;fresh=true;if(!busy){busy=true;setTimeout(run,0)}}};`;
   const w=new Worker(URL.createObjectURL(new Blob([work],{type:'application/javascript'})));
   const node=new AudioWorkletNode(ctx,'mic-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
   const ch=new MessageChannel();node.port.postMessage({port:ch.port1},[ch.port1]);w.postMessage({port:ch.port2},[ch.port2]);
@@ -1542,9 +1569,37 @@ function detect(buf,sr){
   let T0=p;const x1=nsdf[p-1],x2=nsdf[p],x3=nsdf[p+1]||0,A=(x1+x3-2*x2)/2,B=(x3-x1)/2;if(A)T0-=B/(2*A);
   return{f:sr/T0,rms,clar:best,rise};
 }
+/* Spectral peaks for chords: Hann window + FFT, local maxima above 4% of the strongest (50..3000 Hz), with the
+   frequency refined by a parabola through the log-magnitudes (accurate even when bins are wider than a semitone).
+   Returns a flat Float32Array [freq, relLevel, freq, relLevel, ...]. */
+function spectrumPeaks(buf,sr){
+  const N=buf.length;let T=spectrumPeaks.T;
+  if(!T||T.N!==N){T=spectrumPeaks.T={N,re:new Float64Array(N),im:new Float64Array(N),win:new Float64Array(N),rev:new Uint32Array(N),cos:new Float64Array(N/2),sin:new Float64Array(N/2),mag:new Float32Array(N/2)};
+    for(let i=0;i<N;i++)T.win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+    for(let i=0,j=0;i<N;i++){T.rev[i]=j;let b=N>>1;while(j&b){j^=b;b>>=1}j|=b}
+    for(let k=0;k<N/2;k++){T.cos[k]=Math.cos(2*Math.PI*k/N);T.sin[k]=-Math.sin(2*Math.PI*k/N)}}
+  const {re,im,win,rev,cos,sin,mag}=T;
+  for(let i=0;i<N;i++){re[rev[i]]=buf[i]*win[i];im[rev[i]]=0}
+  for(let len=2;len<=N;len<<=1){const h=len>>1,st=N/len;
+    for(let i=0;i<N;i+=len)for(let k=0;k<h;k++){const p=i+k,q=p+h,c=cos[k*st],s=sin[k*st],tr=re[q]*c-im[q]*s,ti=re[q]*s+im[q]*c;
+      re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti}}
+  const k0=Math.max(2,Math.floor(50*N/sr)),k1=Math.min(N/2-2,Math.floor(3000*N/sr));let g=0;
+  for(let k=k0-1;k<=k1+1;k++){mag[k]=Math.hypot(re[k],im[k]);if(k>=k0&&k<k1&&mag[k]>g)g=mag[k]}
+  const out=[];if(!(g>0))return new Float32Array(0);
+  for(let k=k0;k<k1;k++){const v=mag[k];if(v>.04*g&&v>mag[k-1]&&v>=mag[k+1]){
+    const a=Math.log(mag[k-1]+1e-12),b=Math.log(v),c=Math.log(mag[k+1]+1e-12),dn=a-2*b+c,d=dn?.5*(a-c)/dn:0;
+    out.push((k+d)*sr/N,v/g)}}
+  return new Float32Array(out);
+}
+/* is key m sounding? a peak within 30 cents of its pitch, or (weak bass fundamentals) its 2nd and 3rd harmonics */
+function micHas(pk,m){const f=freq(m);let h2=false,h3=false;
+  for(let i=0;i<pk.length;i+=2){const c=1200*Math.log2(pk[i]/f);
+    if(Math.abs(c)<=30)return true;if(Math.abs(c-1200)<=22)h2=true;if(Math.abs(c-1902)<=22)h3=true}
+  return h2&&h3}
 function micLoop(){  /* fallback path only (no AudioWorklet) */
   if(!MIC.on||!MIC.an)return;requestAnimationFrame(micLoop);
-  MIC.an.getFloatTimeDomainData(MIC.buf);micResult(detect(MIC.buf,ctx.sampleRate));
+  MIC.an.getFloatTimeDomainData(MIC.buf);const r=detect(MIC.buf,ctx.sampleRate);
+  if((MIC.fr=(MIC.fr||0)+1)%3===0&&r.rms>.0015)r.pk=spectrumPeaks(MIC.buf,ctx.sampleRate);micResult(r);
 }
 /* Turning pitch readings (~every 11 ms) into key presses:
    - a strike (attack) is a jump of the newest 11 ms of sound against the 11 ms before;
@@ -1553,8 +1608,9 @@ function micLoop(){  /* fallback path only (no AudioWorklet) */
    - for ~35 ms after a strike the window still holds the old sound, so notes struck before it wait;
    - clear readings close to a strike count at once, others need 3 matching readings in a row;
    - very low readings (mains hum 50/60 Hz, rumble) need a loud, clear sound. */
-function micResult({f,rms,clar,rise}){
+function micResult({f,rms,clar,rise,pk}){
   const now=performance.now(),gate=micGate();
+  if(pk&&rms>gate)micHear(pk,now);
   /* noise floor = the quietest level heard lately: falls quickly, rises only very slowly (ringing tails
      between notes must not push it up) */
   if(rms<MIC.noise)MIC.noise=MIC.noise*.8+Math.max(rms,.0003)*.2;else if(rms<MIC.noise*1.5)MIC.noise=MIC.noise*.997+rms*.003;
