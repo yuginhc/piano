@@ -1479,32 +1479,43 @@ function updMic(){const b=$('#micBtn');b.classList.toggle('on',MIC.on);b.setAttr
 /* mic gate: well above the room's noise floor, but low enough for a piano a metre or two away
    (with auto-gain off, iPad levels are small) */
 const micGate=()=>Math.max(.003,MIC.noise*3);
+/* pitch by normalised autocorrelation (McLeod "NSDF"): window = 1st half of the buffer, lags up to half the buffer
+   (lowest note ~47 Hz at 48 kHz). ~4x cheaper than the full autocorrelation, and returns a clarity 0..1 so a clear
+   tone can be accepted at once. Level (rms) is taken on the newest samples so a key strike shows up immediately. */
 function detect(buf,sr){
-  const n=buf.length;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);if(rms<micGate())return{f:-1,rms};
-  /* normalise so quiet signals are analysed like loud ones */
-  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(buf[i]));if(pk>0&&pk<.5){const g=.5/pk;buf=buf.map(x=>x*g)}
-  let r1=0,r2=n-1;for(let i=0;i<n/2;i++)if(Math.abs(buf[i])<.2){r1=i;break}for(let i=1;i<n/2;i++)if(Math.abs(buf[n-i])<.2){r2=n-i;break}
-  const b=buf.subarray(r1,r2),L=b.length,c=new Float32Array(L);
-  for(let i=0;i<L;i++){let s=0;for(let j=0;j<L-i;j++)s+=b[j]*b[j+i];c[i]=s}
-  let d=0;while(d<L-1&&c[d]>c[d+1])d++;let mx=-1,mp=-1;for(let i=d;i<L;i++)if(c[i]>mx){mx=c[i];mp=i}
-  if(mp<=0)return{f:-1,rms};let T0=mp;const x1=c[T0-1],x2=c[T0],x3=c[T0+1]||0,A=(x1+x3-2*x2)/2,B=(x3-x1)/2;if(A)T0-=B/(2*A);
-  return{f:sr/T0,rms};
+  const n=buf.length,W=n>>1;let rms=0;for(let i=n-W;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/W);
+  if(rms<micGate())return{f:-1,rms,clar:0};
+  const nsdf=MIC.nsdf&&MIC.nsdf.length===W?MIC.nsdf:(MIC.nsdf=new Float32Array(W));
+  let a=0;for(let j=0;j<W;j++)a+=buf[j]*buf[j];let b=a;const tMin=Math.max(2,Math.floor(sr/4500));
+  for(let t=0;t<W;t++){
+    if(t>0)b+=buf[t+W-1]*buf[t+W-1]-buf[t-1]*buf[t-1];
+    if(t<tMin){nsdf[t]=1;continue}
+    let r=0;for(let j=0;j<W;j++)r+=buf[j]*buf[j+t];nsdf[t]=a+b>0?2*r/(a+b):0}
+  /* key maxima between zero crossings; take the first one close to the best (avoids octave-low errors) */
+  let t=tMin;while(t<W&&nsdf[t]>0)t++;const peaks=[];let best=0;
+  while(t<W){while(t<W&&nsdf[t]<=0)t++;let mp=-1,mv=0;while(t<W&&nsdf[t]>0){if(nsdf[t]>mv){mv=nsdf[t];mp=t}t++}
+    if(mp>0){peaks.push(mp);if(mv>best)best=mv}}
+  const p=peaks.find(i=>nsdf[i]>=.9*best);if(!p||best<.5)return{f:-1,rms,clar:best};
+  let T0=p;const x1=nsdf[p-1],x2=nsdf[p],x3=nsdf[p+1]||0,A=(x1+x3-2*x2)/2,B=(x3-x1)/2;if(A)T0-=B/(2*A);
+  return{f:sr/T0,rms,clar:best};
 }
 function micLoop(){
-  if(!MIC.on)return;requestAnimationFrame(micLoop);if((MIC.frame++)%2)return;
+  if(!MIC.on)return;requestAnimationFrame(micLoop);MIC.frame++;
   /* iOS suspends/interrupts the context (phone call, other app, screen lock): wake it up */
   if(ctx.state!=='running'&&MIC.frame%30===0)ctx.resume().catch(()=>{});
-  MIC.an.getFloatTimeDomainData(MIC.buf);const{f,rms}=detect(MIC.buf,ctx.sampleRate);
+  MIC.an.getFloatTimeDomainData(MIC.buf);const{f,rms,clar}=detect(MIC.buf,ctx.sampleRate);
   /* noise floor follows quiet moments slowly */
   if(rms<MIC.noise*2)MIC.noise=MIC.noise*.95+Math.max(rms,.0005)*.05;
   /* level ring on the mic button, so you can see that the mic hears the piano */
-  if(MIC.frame%4===0){const lv=Math.min(1,rms/.05);$('#micBtn').style.boxShadow=lv>.05?'0 0 0 '+Math.round(2+lv*8)+'px rgba(76,175,80,'+(.35+lv*.5).toFixed(2)+')':''}
+  if(MIC.frame%6===0){const lv=Math.min(1,rms/.05);$('#micBtn').style.boxShadow=lv>.05?'0 0 0 '+Math.round(2+lv*8)+'px rgba(76,175,80,'+(.35+lv*.5).toFixed(2)+')':''}
   if(rms<micGate()){MIC.fired=-1;MIC.cand=-1;MIC.stable=0}
   else if(f>0){const m=Math.round(69+12*Math.log2(f/440));
-    if(rms>micGate()*2&&rms>MIC.prev*1.6)MIC.fired=-1;
+    /* a fresh key strike (sudden level rise) allows the same note to be played again */
+    if(rms>micGate()*1.5&&rms>MIC.prev*1.35)MIC.fired=-1;
     if(m===MIC.cand)MIC.stable++;else{MIC.cand=m;MIC.stable=1}
-    if(MIC.stable>=2&&m!==MIC.fired&&m>=LOW&&m<=HIGH){MIC.fired=m;press(m,true)}}
-  MIC.prev=MIC.prev*.6+rms*.4;
+    /* a clear tone counts at once; an unclear one must agree on two frames in a row */
+    if((clar>.93||MIC.stable>=2)&&m!==MIC.fired&&m>=LOW&&m<=HIGH){MIC.fired=m;press(m,true)}}
+  MIC.prev=MIC.prev*.5+rms*.5;
 }
 
 /* ---------- USB piano (Web MIDI: Chrome / Edge on computers and Android; not available in Safari) ---------- */
